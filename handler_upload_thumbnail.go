@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 	"io"
-	"encoding/base64"
 	"net/http"
+	"os"
 
 	"github.com/bootdotdev/learn-file-storage-s3-golang-starter/internal/auth"
 	"github.com/google/uuid"
@@ -65,11 +65,25 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	encodedthumbnail := base64.StdEncoding.EncodeToString(fileData)
-	newThumbnailURL := fmt.Sprintf("data:%s;base64,%s", contentType, encodedthumbnail)
-	video.ThumbnailURL = &newThumbnailURL
+	// the perm parameter in teh os.WriteFile() sets the file access permission of the created file
+	// there are three permission in the order: {Read, Write, Execute}, For owner, group & user
+	// why use 0644 for the permission
+	// 0 : tells golang the give integer is a octal number
+	// 6 : owner permission, (6) base 8 = (110) base 2, so the owner has read and write access
+	// 4 : group permission, (4) base 8 = (100) base 2, so the group has read access only
+	// 4 : user  permission, (4) base 8 = (100) base 2, so the user  has read access only
+	// Sample results of ls -l: -rw-r--r--@
+	thumbnailAssetPath := cfg.createAssetFilePath(videoIDString, contentType)
+	if err = os.WriteFile(thumbnailAssetPath, fileData, 0644); err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to store the file", err)
+		return
+	}
+
+	thumbnailEndPoint := cfg.createHTTPEndpoint(thumbnailAssetPath)
+	video.ThumbnailURL = &thumbnailEndPoint
 	if err := cfg.db.UpdateVideo(video); err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Database Error", err)
+		return
 	}
 
 	respondWithJSON(w, http.StatusOK, video)
