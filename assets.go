@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"os"
 	"strings"
@@ -21,8 +23,15 @@ func mapContentTypeToExtension(contentType string) string {
 	return "." + tokens[1]
 }
 
-func (cfg apiConfig) createAssetFilePath(videoID, contentType string) string {
-	return fmt.Sprintf("%s/%s%s", cfg.assetsRoot, videoID, mapContentTypeToExtension(contentType))
+func (cfg apiConfig) createAssetFilePath(contentType string) (string, error) {
+	assetID := make([]byte, 32)
+	if _, err := rand.Read(assetID); err != nil {
+		return "", err
+	}
+
+	encodedID := base64.RawURLEncoding.EncodeToString(assetID)
+	ext := mapContentTypeToExtension(contentType)
+	return fmt.Sprintf("%s/%s%s", cfg.assetsRoot, encodedID, ext), nil
 }
 
 func (cfg apiConfig) createHTTPEndpoint(assetFilepath string) string {

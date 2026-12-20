@@ -89,7 +89,12 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 	//}
 
 	// os.Create: creates or overwrites the file with R & W permission for everyone
-	thumbnailAssetPath := cfg.createAssetFilePath(videoIDString, mcontentTypeediaType)
+
+	thumbnailAssetPath, err := cfg.createAssetFilePath(mediaType)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to create asset path", err)
+	}
+
 	assetFile, err := os.Create(thumbnailAssetPath)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to create the file", err)
