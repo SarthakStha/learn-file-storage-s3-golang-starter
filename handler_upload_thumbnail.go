@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 
@@ -42,9 +43,16 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 	}
 	defer file.Close()
 
-	contentType := header.Header.Get("Content-Type")
-	if contentType == "" {
-		respondWithError(w, http.StatusBadRequest, "Missing Content-Type Header", nil)
+	// mime.ParsedMediaType is more robust because Content-Type Header might contain
+	// additional parameter like: Content-Type: image/jpeg; charset=utf-8
+	mediaType, _, err := mime.ParseMediaType(header.Header.Get("Content-Type"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, "Unable to parse media type", err)
+		return
+	}
+
+	if !(mediaType == "image/png" || mediaType == "image/jpeg") {
+		respondWithError(w, http.StatusBadRequest, "Invalid Content-Type Header", nil)
 		return
 	}
 
@@ -81,16 +89,18 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 	//}
 
 	// os.Create: creates or overwrites the file with R & W permission for everyone
-	thumbnailAssetPath := cfg.createAssetFilePath(videoIDString, contentType)
+	thumbnailAssetPath := cfg.createAssetFilePath(videoIDString, mcontentTypeediaType)
 	assetFile, err := os.Create(thumbnailAssetPath)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to create the file", err)
+		return
 	}
 	defer assetFile.Close()
 
 	// copy() avoids memory limitation by buffering the file and direcly writing to disk.
 	if _, err := io.Copy(assetFile, file); err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to write to file", err)
+		return
 	}
 
 	thumbnailEndPoint := cfg.createHTTPEndpoint(thumbnailAssetPath)
