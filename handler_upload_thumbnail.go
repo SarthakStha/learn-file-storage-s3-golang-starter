@@ -108,8 +108,8 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	thumbnailEndPoint := cfg.createHTTPEndpoint(thumbnailAssetPath)
-	video.ThumbnailURL = &thumbnailEndPoint
+	assetURL := cfg.createFileServerURL(thumbnailAssetPath)
+	video.ThumbnailURL = &assetURL
 	if err := cfg.db.UpdateVideo(video); err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Database Error", err)
 		return

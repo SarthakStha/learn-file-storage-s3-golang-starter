@@ -20,10 +20,11 @@ func mapContentTypeToExtension(contentType string) string {
 	if len(tokens) < 2 {
 		return ".bin"
 	}
+
 	return "." + tokens[1]
 }
 
-func (cfg apiConfig) createAssetFilePath(contentType string) (string, error) {
+func createAssetFileName(contentType string) (string, error) {
 	assetID := make([]byte, 32)
 	if _, err := rand.Read(assetID); err != nil {
 		return "", err
@@ -31,9 +32,22 @@ func (cfg apiConfig) createAssetFilePath(contentType string) (string, error) {
 
 	encodedID := base64.RawURLEncoding.EncodeToString(assetID)
 	ext := mapContentTypeToExtension(contentType)
-	return fmt.Sprintf("%s/%s%s", cfg.assetsRoot, encodedID, ext), nil
+	return encodedID + ext, nil
 }
 
-func (cfg apiConfig) createHTTPEndpoint(assetFilepath string) string {
+func (cfg apiConfig) createAssetFilePath(contentType string) (string, error) {
+	filename, err := createAssetFileName(contentType)
+	if err != nil {
+		return "", err
+	}
+
+	return fmt.Sprintf("%s/%s", cfg.assetsRoot, filename), nil
+}
+
+func (cfg apiConfig) createFileServerURL(assetFilepath string) string {
 	return fmt.Sprintf("http://localhost:%s/%s", cfg.port, assetFilepath)
+}
+
+func (cfg apiConfig) createS3URL(key string) string {
+	return fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", cfg.s3Bucket, cfg.s3Region, key)
 }
