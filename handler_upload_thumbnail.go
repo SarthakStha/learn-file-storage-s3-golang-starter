@@ -48,11 +48,12 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	fileData, err := io.ReadAll(file)
-	if err != nil {
-		respondWithError(w, http.StatusBadRequest, "Unable to read the file", err)
-		return
-	}
+	// This loads all the data into memory which is expensive and might not be always be feasible
+	//fileData, err := io.ReadAll(file)
+	//if err != nil {
+	//	respondWithError(w, http.StatusBadRequest, "Unable to read the file", err)
+	//	return
+	//}
 
 	video, err := cfg.db.GetVideo(videoID)
 	if err != nil {
@@ -73,10 +74,23 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 	// 4 : group permission, (4) base 8 = (100) base 2, so the group has read access only
 	// 4 : user  permission, (4) base 8 = (100) base 2, so the user  has read access only
 	// Sample results of ls -l: -rw-r--r--@
+	//thumbnailAssetPath := cfg.createAssetFilePath(videoIDString, contentType)
+	//if err = os.WriteFile(thumbnailAssetPath, fileData, 0644); err != nil {
+	//	respondWithError(w, http.StatusInternalServerError, "Unable to store the file", err)
+	//	return
+	//}
+
+	// os.Create: creates or overwrites the file with R & W permission for everyone
 	thumbnailAssetPath := cfg.createAssetFilePath(videoIDString, contentType)
-	if err = os.WriteFile(thumbnailAssetPath, fileData, 0644); err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Unable to store the file", err)
-		return
+	assetFile, err := os.Create(thumbnailAssetPath)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to create the file", err)
+	}
+	defer assetFile.Close()
+
+	// copy() avoids memory limitation by buffering the file and direcly writing to disk.
+	if _, err := io.Copy(assetFile, file); err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to write to file", err)
 	}
 
 	thumbnailEndPoint := cfg.createHTTPEndpoint(thumbnailAssetPath)
