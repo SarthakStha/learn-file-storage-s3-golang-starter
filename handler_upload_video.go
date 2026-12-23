@@ -76,6 +76,7 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		respondWithError(w, http.StatusInternalServerError, "Unable to generate file name", err)
 		return
 	}
+	defer os.Remove(tmpFileName)
 
 	tmpFile, err := os.CreateTemp("", tmpFileName)
 	tmpFilePath := tmpFile.Name()
@@ -83,8 +84,6 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		respondWithError(w, http.StatusInternalServerError, "Unable to create the file", err)
 		return
 	}
-
-	defer os.Remove(tmpFileName)
 	defer tmpFile.Close()
 
 	if _, err := io.Copy(tmpFile, videoFile); err != nil {
@@ -113,11 +112,25 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		folder = "other"
 	}
 
+	processedFIlePath, err := processVideoForFastStart(tmpFilePath)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to process the video", err)
+		return
+	}
+
+	processedFile, err := os.Open(processedFIlePath)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to open processed file", err)
+		return
+	}
+	defer os.Remove(processedFIlePath)
+	defer processedFile.Close()
+
 	objectPath := filepath.Join(folder, tmpFileName)
 	inputObj := s3.PutObjectInput{
 		Bucket:      &cfg.s3Bucket,
 		Key:         &objectPath,
-		Body:        tmpFile,
+		Body:        processedFile,
 		ContentType: &mediaType,
 	}
 

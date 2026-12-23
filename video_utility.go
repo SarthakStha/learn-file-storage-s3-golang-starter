@@ -59,3 +59,34 @@ func getVideoAspectRatio(filePath string) (string, error) {
 
 	return displayAspectRatio, nil
 }
+
+func processVideoForFastStart(filePath string) (string, error) {
+	prefix := ".processed"
+	outputFilePath := filePath + prefix
+
+	cmd := exec.Command(
+		"ffmpeg",
+		"-i", filePath,
+		"-c", "copy",
+		"-movflags", "faststart",
+		"-f", "mp4",
+		outputFilePath,
+	)
+
+	// For this use case using cmd.Output() looks like the cleaner option, but it's also
+	// worth exploring cmd.Run() redirecting the stdin , stderr, stdout to a bytes.Buffer
+	// or any other io.Reader for stdin and io.Writer for stderr & stdout.
+	_, err := cmd.Output()
+	if err != nil {
+		if cmdError, match := errors.AsType[*exec.ExitError](err); match {
+			return "", fmt.Errorf(
+				"Error while executing ffprobe: %s, %s",
+				err.Error(),
+				string(cmdError.Stderr),
+			)
+		}
+		return "", err
+	}
+
+	return outputFilePath, nil
+}
