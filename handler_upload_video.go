@@ -5,6 +5,7 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"path/filepath"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/bootdotdev/learn-file-storage-s3-golang-starter/internal/auth"
@@ -77,6 +78,7 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 	}
 
 	tmpFile, err := os.CreateTemp("", tmpFileName)
+	tmpFilePath := tmpFile.Name()
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to create the file", err)
 		return
@@ -95,9 +97,26 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	aspectRatio, err := getVideoAspectRatio(tmpFilePath)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to get video metadata", err)
+		return
+	}
+
+	folder := ""
+	switch aspectRatio {
+	case "16:9":
+		folder = "landscape"
+	case "9:16":
+		folder = "portrait"
+	default:
+		folder = "other"
+	}
+
+	objectPath := filepath.Join(folder, tmpFileName)
 	inputObj := s3.PutObjectInput{
 		Bucket:      &cfg.s3Bucket,
-		Key:         &tmpFileName,
+		Key:         &objectPath,
 		Body:        tmpFile,
 		ContentType: &mediaType,
 	}
@@ -107,7 +126,7 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	s3URL := cfg.createS3URL(tmpFileName)
+	s3URL := cfg.createS3URL(objectPath)
 	dbVideo.VideoURL = &s3URL
 	if cfg.db.UpdateVideo(dbVideo) != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to update the video URL", err)
