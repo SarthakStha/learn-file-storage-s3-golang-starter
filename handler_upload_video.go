@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -139,12 +140,19 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	s3URL := cfg.createS3URL(objectPath)
+	//s3URL := cfg.createS3URL(objectPath)
+	s3URL := fmt.Sprintf("%s,%s", cfg.s3Bucket, objectPath)
 	dbVideo.VideoURL = &s3URL
 	if cfg.db.UpdateVideo(dbVideo) != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to update the video URL", err)
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, dbVideo)
+	finalVideo, err := cfg.dbVideoToSignedVideo(dbVideo)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to get signed URL", err)
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, finalVideo)
 }
