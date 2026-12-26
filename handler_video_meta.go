@@ -112,12 +112,12 @@ func (cfg *apiConfig) handlerVideoGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	finalVideo, err := cfg.dbVideoToSignedVideo(video)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Unable to get signed URL", err)
-		return
-	}
-	respondWithJSON(w, http.StatusOK, finalVideo)
+	//finalVideo, err := cfg.dbVideoToSignedVideo(video)
+	//if err != nil {
+	//	respondWithError(w, http.StatusInternalServerError, "Unable to get signed URL", err)
+	//	return
+	//}
+	respondWithJSON(w, http.StatusOK, video)
 }
 
 func (cfg *apiConfig) handlerVideosRetrieve(w http.ResponseWriter, r *http.Request) {
@@ -138,13 +138,13 @@ func (cfg *apiConfig) handlerVideosRetrieve(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	for i := range len(videos) {
-		updatedVideo, err := cfg.dbVideoToSignedVideo(videos[i])
-		if err != nil {
-			respondWithError(w, http.StatusInternalServerError, "Unable to get signed URL", err)
-			return
-		}
-		videos[i] = updatedVideo
-	}
+	//for i := range len(videos) {
+	//	updatedVideo, err := cfg.dbVideoToSignedVideo(videos[i])
+	//	if err != nil {
+	//		respondWithError(w, http.StatusInternalServerError, "Unable to get signed URL", err)
+	//		return
+	//	}
+	//	videos[i] = updatedVideo
+	//}
 	respondWithJSON(w, http.StatusOK, videos)
 }

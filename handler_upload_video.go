@@ -141,18 +141,19 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 	}
 
 	//s3URL := cfg.createS3URL(objectPath)
-	s3URL := fmt.Sprintf("%s,%s", cfg.s3Bucket, objectPath)
+	//s3URL := fmt.Sprintf("%s,%s", cfg.s3Bucket, objectPath)
+	s3URL := fmt.Sprintf("http://%s/%s", cfg.s3CfDistribution, objectPath)
 	dbVideo.VideoURL = &s3URL
 	if cfg.db.UpdateVideo(dbVideo) != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to update the video URL", err)
 		return
 	}
 
-	finalVideo, err := cfg.dbVideoToSignedVideo(dbVideo)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Unable to get signed URL", err)
-		return
-	}
+	//finalVideo, err := cfg.dbVideoToSignedVideo(dbVideo)
+	//if err != nil {
+	//	respondWithError(w, http.StatusInternalServerError, "Unable to get signed URL", err)
+	//	return
+	//}
 
-	respondWithJSON(w, http.StatusOK, finalVideo)
+	respondWithJSON(w, http.StatusOK, dbVideo)
 }
